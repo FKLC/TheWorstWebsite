@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title id="pageTitle">TheWorstWebsite — Trending Stories &amp; Deals</title>
+<style>
+  :root{
+    --ad-yellow:#fff200;
+    --scam-red:#ff2d2d;
+    --sketchy-green:#00c853;
+    --shadow:0 10px 40px rgba(0,0,0,.4);
+  }
+  *{box-sizing:border-box;}
+  body{
+    font-family: Georgia, 'Times New Roman', serif;
+    margin:0;
+    background:#f2f2f2;
+    color:#222;
+    line-height:1.7;
+    padding-top:46px; /* room for top banner */
+    padding-bottom:60px; /* room for bottom banner */
+    user-select:none; /* copy paste disabled */
+  }
+  a{color:#0645ad;}
+
+  /* ---------- TOP MARQUEE BANNER ---------- */
+  #topBanner{
+    position:fixed; top:0; left:0; right:0; height:40px;
+    background:repeating-linear-gradient(45deg,var(--scam-red),var(--scam-red) 10px,#c40000 10px,#c40000 20px);
+    color:#fff; font-weight:bold; z-index:9999;
+    display:flex; align-items:center; overflow:hidden;
+    box-shadow:0 2px 8px rgba(0,0,0,.5);
+  }
+  #topBanner .marquee{
+    white-space:nowrap; display:inline-block;
+    animation:marquee 9s linear infinite;
+    padding-left:100%;
+  }
+  @keyframes marquee{ from{transform:translateX(0);} to{transform:translateX(-100%);} }
+
+  /* ---------- BOTTOM STICKY BANNER ---------- */
+  #bottomBanner{
+    position:fixed; bottom:0; left:0; right:0; z-index:9998;
+    background:#111; color:#fff; padding:10px 16px;
+    display:flex; align-items:center; justify-content:space-between;
+    box-shadow:0 -4px 20px rgba(0,0,0,.5); flex-wrap:wrap; gap:8px;
+  }
+  #bottomBanner button{
+    background:var(--sketchy-green); border:none; color:#fff; font-weight:bold;
+    padding:8px 16px; border-radius:20px; cursor:pointer;
+  }
+
+  /* ---------- NAV / HERO ---------- */
+  header.hero{ background:#222; color:#fff; padding:40px 20px; text-align:center;}
+  header.hero h1{ margin:0 0 10px; font-size:2.4em;}
+  .fake-video{
+    max-width:640px; margin:24px auto 0; height:280px; border-radius:8px;
+    background:linear-gradient(120deg,#ff00cc,#3333ff,#00ffcc,#ff00cc);
+    background-size:400% 400%; animation:gradientShift 6s ease infinite;
+    position:relative; display:flex; align-items:center; justify-content:center;
+    color:#fff; font-weight:bold; font-size:1.2em; overflow:hidden;
+  }
+  @keyframes gradientShift{ 0%{background-position:0% 50%;} 50%{background-position:100% 50%;} 100%{background-position:0% 50%;} }
+  .fake-video .progress{
+    position:absolute; bottom:0; left:0; height:5px; background:#fff;
+    animation:progressBar 14s linear infinite;
+  }
+  @keyframes progressBar{ from{width:0%;} to{width:100%;} }
+  .fake-video .unmute{
+    position:absolute; bottom:14px; right:14px; background:rgba(0,0,0,.6);
+    color:#fff; border:1px solid #fff; border-radius:6px; padding:6px 10px; cursor:pointer;
+  }
+
+  /* ---------- MAIN CONTENT ---------- */
+  main{ max-width:760px; margin:0 auto; padding:30px 20px 80px; background:#fff; }
+  .stat-bar{
+    display:flex; gap:20px; flex-wrap:wrap; background:#fffbe6; border:1px dashed #e0c200;
+    padding:10px 14px; border-radius:6px; font-size:.95em; margin-bottom:20px;
+  }
+  .countdown-box{ background:var(--scam-red); color:#fff; text-align:center; padding:14px;
+    border-radius:8px; margin:20px 0; font-size:1.1em;}
+  .countdown-box .time{ font-size:1.8em; font-weight:bold; letter-spacing:2px;}
+
+  .inline-ad{
+    background:var(--ad-yellow); border:2px dashed #333; padding:20px; text-align:center;
+    margin:24px 0; font-weight:bold; border-radius:6px;
+  }
+
+  .skeleton-card{ display:flex; gap:12px; margin:16px 0; }
+  .skeleton-box{
+    background:linear-gradient(90deg,#e0e0e0 25%,#f0f0f0 37%,#e0e0e0 63%);
+    background-size:400% 100%; animation:shimmer 1.4s ease infinite;
+    border-radius:6px;
+  }
+  @keyframes shimmer{ 0%{background-position:100% 0;} 100%{background-position:-100% 0;} }
+
+  .download-row{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin:20px 0; }
+  .download-row button, .download-row a{
+    padding:12px 20px; border:none; border-radius:6px; font-weight:bold;
+    cursor:pointer; text-decoration:none; display:inline-block;
+  }
+  .btn-download-fake1{ background:var(--sketchy-green); color:#fff; font-size:1.1em; }
+  .btn-download-fake2{ background:#2196f3; color:#fff; }
+  .btn-download-real{ background:none; border:1px solid #999 !important; color:#666; font-size:.85em; font-weight:normal; }
+
+  footer{ text-align:center; padding:60px 20px; background:#222; color:#ccc; }
+
+  /* ---------- infinite scroll "load more" trap ---------- */
+  #loadMoreZone{ text-align:center; padding:30px 20px; }
+  #loadMoreBtn{
+    padding:14px 34px; background:#1a73e8; color:#fff; border:none; border-radius:6px;
+    font-weight:bold; font-size:1em; cursor:pointer;
+  }
+  #loadMoreSpinner{ display:none; }
+  #loadMoreSpinner .spin{
+    width:28px; height:28px; margin:0 auto 8px; border-radius:50%;
+    border:3px solid #ddd; border-top-color:#1a73e8; animation:spin .8s linear infinite;
+  }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+  .loaded-batch{ text-align:left; padding-top:10px; }
+  .loaded-batch h3{ margin-bottom:6px; }
+
+  /* ---------- messy / unpolished images ---------- */
+  .messy-img{ display:block; }
+  .related-grid{
+    display:flex; flex-wrap:wrap; gap:6px; margin:18px 0; align-items:flex-start;
+  }
+  .related-card{ width:140px; font-size:.8em; }
+  .related-card img{ width:100%; display:block; }
+  .related-card p{ margin:4px 0 0; font-weight:bold; line-height:1.25; }
+  .related-card .src{ color:#999; font-weight:normal; font-size:.85em; }
+  .native-ad{
+    display:flex; gap:14px; align-items:center; background:#fafafa; border:1px solid #ddd;
+    padding:10px; margin:22px 0; font-size:.9em;
+  }
+  .native-ad img{ flex-shrink:0; }
+  .native-ad .tag{ font-size:.7em; color:#aaa; text-transform:uppercase; letter-spacing:.5px; }
+
+  /* ---------- MODAL / POPUP SYSTEM ---------- */
+  .overlay{
+    position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:10000;
+    display:flex; align-items:center; justify-content:center; padding:16px;
+  }
+  .modal{
+    background:#fff; border-radius:10px; max-width:420px; width:100%;
+    padding:26px; box-shadow:var(--shadow); position:relative; text-align:center;
+  }
+  .modal h2{ margin-top:0; }
+  .modal .fake-x{
+    position:absolute; top:10px; right:14px; background:none; border:none;
+    font-size:1.4em; cursor:pointer; color:#999;
+  }
+  .shake{ animation:shake .4s; }
+  @keyframes shake{ 0%,100%{transform:translateX(0);} 25%{transform:translateX(-8px);} 75%{transform:translateX(8px);} }
+  .confirmshame{ font-size:.8em; color:#999; text-decoration:underline; cursor:pointer; display:block; margin-top:14px; }
+  .modal input[type=email]{ width:100%; padding:10px; margin:10px 0; border:1px solid #ccc; border-radius:6px; }
+  .modal .btn-primary{ background:var(--sketchy-green); color:#fff; border:none; padding:12px 24px; border-radius:6px; font-weight:bold; cursor:pointer; }
+
+  /* Cookie banner */
+  #cookieBanner{
+    position:fixed; bottom:0; left:0; right:0; background:#1a1a1a; color:#eee;
+    padding:18px; z-index:10001; box-shadow:0 -4px 20px rgba(0,0,0,.6);
+    display:flex; gap:16px; flex-wrap:wrap; align-items:center; justify-content:space-between;
+  }
+  #cookieBanner button{ padding:10px 18px; border:none; border-radius:6px; font-weight:bold; cursor:pointer; }
+  .cookie-accept{ background:var(--sketchy-green); color:#fff; }
+  .cookie-reject{ background:#444; color:#ccc; }
+
+  /* Notification prompt fake UI */
+  #fakeNotifPrompt{
+    position:fixed; top:50px; right:20px; background:#fff; border:1px solid #ccc; border-radius:8px;
+    box-shadow:var(--shadow); padding:16px; width:280px; z-index:10002;
+  }
+  #fakeNotifPrompt button{ padding:8px 14px; border:none; border-radius:6px; margin-right:8px; cursor:pointer; }
+
+  /* Live chat widget */
+  #chatBubble{
+    position:fixed; bottom:80px; right:20px; width:60px; height:60px; border-radius:50%;
+    background:#2196f3; color:#fff; display:flex; align-items:center; justify-content:center;
+    font-size:1.6em; cursor:pointer; box-shadow:var(--shadow); z-index:9997;
+  }
+  #chatWindow{
+    position:fixed; bottom:150px; right:20px; width:280px; background:#fff; border-radius:10px;
+    box-shadow:var(--shadow); z-index:9997; display:none; flex-direction:column; overflow:hidden;
+  }
+  #chatWindow .chat-head{ background:#2196f3; color:#fff; padding:10px 14px; font-weight:bold; display:flex; justify-content:space-between; }
+  #chatWindow .chat-body{ height:180px; overflow-y:auto; padding:10px; font-size:.9em; background:#f7f7f7; }
+  #chatWindow .chat-body p{ margin:6px 0; }
+  #chatWindow .chat-input{ display:flex; border-top:1px solid #ddd; }
+  #chatWindow .chat-input input{ flex:1; border:none; padding:10px; }
+  #chatWindow .chat-input button{ border:none; background:#2196f3; color:#fff; padding:0 14px; cursor:pointer; }
+
+  /* subscribe overlay blurs content */
+  .blurred{ filter:blur(5px); pointer-events:none; }
+
+  /* toast */
+  #toast{
+    position:fixed; bottom:100px; left:50%; transform:translateX(-50%);
+    background:#000; color:#fff; padding:10px 18px; border-radius:20px; z-index:10005;
+    opacity:0; transition:opacity .3s; pointer-events:none; font-size:.9em;
+  }
+  #toast.show{ opacity:1; }
+</style>
+</head>
+<body>
+
+<!-- ============ TOP BANNER ============ -->
+<div id="topBanner">
+  <span class="marquee">🎉 MEGA SALE — EVERYTHING 90% OFF — SUBSCRIBE NOW BEFORE IT'S TOO LATE — ACT FAST — 🎉 MEGA SALE — EVERYTHING 90% OFF — SUBSCRIBE NOW BEFORE IT'S TOO LATE 🎉</span>
+</div>
+
+<!-- ============ BOTTOM BANNER ============ -->
+<div id="bottomBanner">
+  <span>📱 Get our app for an even worse experience!</span>
+  <button onclick="spawnPopup('app')">Get the App</button>
+</div>
+
+<!-- ============ HERO ============ -->
+<header class="hero">
+  <h1>TheWorstWebsite</h1>
+  <p>Trending stories, deals, and things you didn't know you needed.</p>
+  <div class="fake-video">
+    <span>▶ Now Playing: "10 Facts That Will Shock You"</span>
+    <div class="progress"></div>
+    <button class="unmute" onclick="spawnPopup('unmute')">🔇 Unmute</button>
+  </div>
+</header>
+
+<main id="mainContent">
+
+  <div class="stat-bar">
+    <span>👀 <strong id="viewerCount">1,204</strong> people viewing this right now</span>
+    <span>⭐ 4.8/5 (12,403 reviews)</span>
+  </div>
+
+  <div class="countdown-box">
+    ⚡ FLASH SALE ENDS IN
+    <div class="time" id="countdown">10:00</div>
+  </div>
+
+  <article>
+    <h2>Local Woman Discovers Trick That Changes Everything</h2>
+    <img class="messy-img" style="width:100%;max-width:600px;height:220px;object-fit:cover;margin:4px 0 22px -6px;"
+         src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='300'%3E%3Crect width='100%25' height='100%25' fill='%23c9c2b4'/%3E%3Ctext x='50%25' y='50%25' fill='%23888' font-family='sans-serif' font-size='22' text-anchor='middle' dy='.3em'%3Estock-photo-woman-smiling.jpg%3C/text%3E%3C/svg%3E"
+         alt="stock photo">
+    <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.</p>
+    <p>Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.</p>
+
+    <div class="inline-ad">🛒 SPONSORED: This One Product Sells Out Every Time — Now 90% Off <button onclick="spawnPopup('generic')">Shop Now</button></div>
+
+    <h2>Doctors Still Can't Explain Why This Works</h2>
+    <p>Sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque laudantium, totam rem aperiam, eaque ipsa quae ab illo inventore veritatis et quasi architecto beatae vitae dicta sunt explicabo.</p>
+
+    <div class="native-ad">
+      <img class="messy-img" style="width:90px;height:60px;object-fit:cover;"
+           src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Crect width='100%25' height='100%25' fill='%23a8c7ec'/%3E%3C/svg%3E" alt="">
+      <div>
+        <div class="tag">Sponsored</div>
+        <strong>She Tried This For 30 Days — The Results Shocked Her Neighbors</strong>
+      </div>
+    </div>
+
+    <h3>Recommended For You</h3>
+    <div class="skeleton-card">
+      <div class="skeleton-box" style="width:80px;height:80px;"></div>
+      <div style="flex:1;">
+        <div class="skeleton-box" style="width:80%;height:16px;margin-bottom:8px;"></div>
+        <div class="skeleton-box" style="width:60%;height:16px;"></div>
+      </div>
+    </div>
+    <div class="skeleton-card">
+      <div class="skeleton-box" style="width:80px;height:80px;"></div>
+      <div style="flex:1;">
+        <div class="skeleton-box" style="width:70%;height:16px;margin-bottom:8px;"></div>
+        <div class="skeleton-box" style="width:50%;height:16px;"></div>
+      </div>
+    </div>
+
+    <p>Nemo enim ipsam voluptatem quia voluptas sit aspernatur aut odit aut fugit, sed quia consequuntur magni dolores eos qui ratione voluptatem sequi nesciunt. Neque porro quisquam est, qui dolorem ipsum quia dolor sit amet.</p>
+
+    <div class="related-grid">
+      <div class="related-card">
+        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='180'%3E%3Crect width='100%25' height='100%25' fill='%23e0a1a1'/%3E%3C/svg%3E" style="height:95px;object-fit:cover;" alt="">
+        <p>You Won't Believe What This Photo Is Actually Hiding <span class="src">— HealthNewsDaily</span></p>
+      </div>
+      <div class="related-card" style="width:110px;margin-top:14px;">
+        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Crect width='100%25' height='100%25' fill='%23bcd9a0'/%3E%3C/svg%3E" style="height:150px;object-fit:fill;" alt="">
+        <p>10 Cars That Insurance Companies Hate <span class="src">— AutoWiseTips</span></p>
+      </div>
+      <div class="related-card" style="width:160px;">
+        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='150'%3E%3Crect width='100%25' height='100%25' fill='%23d8c17a'/%3E%3C/svg%3E" style="height:60px;object-fit:cover;" alt="">
+        <p>This Is What Happens To Your Body One Hour After Coffee <span class="src">— DailyWellness</span></p>
+      </div>
+    </div>
+
+    <div id="dynamicAdSlot"></div>
+
+    <h2>Get The Full Report</h2>
+    <p>We've compiled everything into a downloadable report. Grab your copy below.</p>
+    <div class="download-row">
+      <button class="btn-download-fake1" onclick="spawnPopup('fakeDownload1')">⬇ Download Now</button>
+      <button class="btn-download-fake2" onclick="spawnPopup('fakeDownload2')">⬇ Download Now</button>
+      <a href="#" class="btn-download-real" onclick="realDownload();return false;">Download</a>
+    </div>
+
+    <p>At vero eos et accusamus et iusto odio dignissimos ducimus qui blanditiis praesentium voluptatum deleniti atque corrupti quos dolores et quas molestias excepturi sint occaecati cupiditate non provident.</p>
+    <p>Similique sunt in culpa qui officia deserunt mollitia animi, id est laborum et dolorum fuga. Et harum quidem rerum facilis est et expedita distinctio.</p>
+  </article>
+
+  <div id="extraContent"></div>
+
+  <div id="loadMoreZone">
+    <div id="loadMoreSpinner"><div class="spin"></div>Loading more stories...</div>
+  </div>
+  <div id="loadMoreSentinel"></div>
+</main>
+
+<footer id="siteFooter">
+  <button id="loadMoreBtn" onclick="loadMoreNow()">🎰 Click Me, Try Your Chance</button>
+  <p>© 2026 TheWorstWebsite. All rights reserved.</p>
+</footer>
+
+<!-- ============ COOKIE BANNER ============ -->
+<div id="cookieBanner">
+  <span>🍪 We use cookies (and also collect your browsing habits, location, and possibly your soul) to improve your experience.</span>
+  <div style="display:flex;gap:10px;">
+    <button class="cookie-reject" onclick="rejectCookies()">Reject All</button>
+    <button class="cookie-accept" onclick="acceptCookies()">Accept All</button>
+  </div>
+</div>
+
+<!-- ============ LIVE CHAT ============ -->
+<div id="chatBubble" onclick="toggleChat()">💬</div>
+<div id="chatWindow">
+  <div class="chat-head"><span>Alex — Support Agent</span><span style="cursor:pointer" onclick="toggleChat()">✕</span></div>
+  <div class="chat-body" id="chatBody">
+    <p><strong>Alex:</strong> Hi there! I'll be with you in just a moment 😊</p>
+  </div>
+  <div class="chat-input">
+    <input id="chatInput" placeholder="Type a message..." onkeydown="if(event.key==='Enter')sendChat()">
+    <button onclick="sendChat()">Send</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+<div id="popupLayer"></div>
+
+<script>
+/* ============================================================
+   STATE
+============================================================ */
+const timers = [];
+const originalTitle = document.title;
+let popupsSpawned = 0;
+
+function track(id){ timers.push(id); return id; }
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+/* ============================================================
+   TAB TITLE NAG
+============================================================ */
+document.addEventListener('visibilitychange', () => {
+  document.title = document.hidden ? '😱 COME BACK!! 😱' : originalTitle;
+});
+
+/* ============================================================
+   DISABLE COPY / PASTE / RIGHT CLICK
+============================================================ */
+['copy','cut','contextmenu','selectstart'].forEach(evt => {
+  document.addEventListener(evt, e => {
+    e.preventDefault();
+    showToast('Copying text is disabled on this site.');
+  });
+});
+
+/* ============================================================
+   FAKE VIEWER COUNT
+============================================================ */
+function updateViewerCount(){
+  const el = document.getElementById('viewerCount');
+  const n = 800 + Math.floor(Math.random()*3000);
+  el.textContent = n.toLocaleString();
+}
+track(setInterval(updateViewerCount, 2500));
+
+/* ============================================================
+   FAKE COUNTDOWN (never actually runs out meaningfully)
+============================================================ */
+let secondsLeft = 600;
+function tickCountdown(){
+  if (secondsLeft <= 0){
+    secondsLeft = 300 + Math.floor(Math.random()*600); // "sale" magically renews
+  }
+  secondsLeft--;
+  const m = Math.floor(secondsLeft/60).toString().padStart(2,'0');
+  const s = (secondsLeft%60).toString().padStart(2,'0');
+  document.getElementById('countdown').textContent = `${m}:${s}`;
+}
+track(setInterval(tickCountdown, 1000));
+
+/* ============================================================
+   COOKIE BANNER (dark pattern: both buttons basically "accept")
+============================================================ */
+function acceptCookies(){
+  document.getElementById('cookieBanner').style.display = 'none';
+  showToast('Cookies accepted. All of them. Forever.');
+}
+function rejectCookies(){
+  spawnPopup('cookieConfirmshame');
+}
+
+/* ============================================================
+   POPUP / MODAL SYSTEM
+============================================================ */
+const popupTemplates = {
+  generic: {
+    title: '🎁 Wait! Special Offer!',
+    body: 'Lorem ipsum dolor sit amet — this deal is too good to pass up.',
+    confirmshame: "No thanks, I don't like saving money"
+  },
+  app: {
+    title: '📱 Download Our App',
+    body: 'Get notifications, ads, and battery drain, all in one convenient app.',
+    confirmshame: "No, I hate convenience"
+  },
+  unmute: {
+    title: '🔊 Enable Sound?',
+    body: 'To unmute the video, please subscribe to our newsletter first.',
+    confirmshame: "No, I prefer silence and regret"
+  },
+  fakeDownload1: {
+    title: '⏳ Almost there!',
+    body: 'Please disable your ad-blocker and complete a short survey to unlock this download.',
+    confirmshame: "No, I don't actually want the file"
+  },
+  fakeDownload2: {
+    title: '📥 One More Step',
+    body: 'Your download will begin after you verify your email and phone number.',
+    confirmshame: "No, keep my download hostage"
+  },
+  cookieConfirmshame: {
+    title: '🍪 Are you sure?',
+    body: "Rejecting cookies means we can't personally read your mind for ads anymore.",
+    single: true,
+    confirmshame: null,
+    forceAccept: true
+  },
+  subscribeShame: null // handled separately
+};
+
+function spawnPopup(key){
+  popupsSpawned++;
+  const tpl = popupTemplates[key] || popupTemplates.generic;
+  const layer = document.getElementById('popupLayer');
+  const overlay = document.createElement('div');
+  overlay.className = 'overlay';
+  const modal = document.createElement('div');
+  modal.className = 'modal';
+
+  const closeBtn = document.createElement('button');
+  closeBtn.className = 'fake-x';
+  closeBtn.textContent = '✕';
+  closeBtn.onclick = () => fakeClose(modal, overlay);
+
+  const h2 = document.createElement('h2');
+  h2.textContent = tpl.title;
+  const p = document.createElement('p');
+  p.textContent = tpl.body;
+
+  modal.appendChild(closeBtn);
+  modal.appendChild(h2);
+  modal.appendChild(p);
+
+  if (tpl.forceAccept){
+    const btn = document.createElement('button');
+    btn.className = 'btn-primary';
+    btn.textContent = 'Ok, Accept All Cookies';
+    btn.onclick = () => { overlay.remove(); acceptCookies(); };
+    modal.appendChild(btn);
+  } else {
+    const btn = document.createElement('button');
+    btn.className = 'btn-primary';
+    btn.textContent = 'Yes, sign me up!';
+    btn.onclick = () => overlay.remove();
+    modal.appendChild(btn);
+
+    if (tpl.confirmshame){
+      const shame = document.createElement('span');
+      shame.className = 'confirmshame';
+      shame.textContent = tpl.confirmshame;
+      shame.onclick = () => fakeClose(modal, overlay);
+      modal.appendChild(shame);
+    }
+  }
+
+  overlay.appendChild(modal);
+  layer.appendChild(overlay);
+}
+
+// the "close" button — has a tiny bit of friction (sometimes needs a
+// second click) but ALWAYS closes, never traps the user.
+function fakeClose(modal, overlay){
+  const attempts = (Number(modal.dataset.closeAttempts) || 0) + 1;
+  modal.dataset.closeAttempts = attempts;
+
+  if (attempts === 1 && Math.random() < 0.35){
+    modal.classList.add('shake');
+    showToast("Hmm, try clicking again");
+    setTimeout(()=>modal.classList.remove('shake'), 400);
+    return;
+  }
+  overlay.remove();
+}
+
+// Popups are triggered by user actions (buttons), not on a timer —
+// so they never interrupt someone who's just trying to read the page.
+
+/* ============================================================
+   FAKE PUSH NOTIFICATION PROMPT
+============================================================ */
+function showNotifPrompt(){
+  if (document.getElementById('fakeNotifPrompt')) return;
+  const box = document.createElement('div');
+  box.id = 'fakeNotifPrompt';
+  box.innerHTML = `
+    <strong>theworstwebsite.com</strong> wants to<br>send you notifications
+    <div style="margin-top:10px;">
+      <button style="background:#2196f3;color:#fff;" onclick="realNotifAsk()">Allow</button>
+      <button style="background:#eee;" onclick="dismissNotifPrompt()">Maybe Later</button>
+    </div>`;
+  document.body.appendChild(box);
+}
+function dismissNotifPrompt(){
+  const box = document.getElementById('fakeNotifPrompt');
+  if (box) box.remove();
+  // dismissed for good — no repeat nagging
+}
+function realNotifAsk(){
+  try {
+    if ('Notification' in window && Notification.requestPermission){
+      Notification.requestPermission();
+    }
+  } catch(e){}
+  dismissNotifPrompt();
+}
+track(setTimeout(showNotifPrompt, 6000));
+
+/* ============================================================
+   SUBSCRIBE-TO-CONTINUE-READING OVERLAY (on scroll)
+============================================================ */
+let subscribeShown = false;
+function maybeShowSubscribeWall(){
+  const scrolled = window.scrollY + window.innerHeight;
+  const full = document.body.scrollHeight;
+  if (!subscribeShown && scrolled / full > 0.35){
+    subscribeShown = true;
+    document.getElementById('mainContent').classList.add('blurred');
+    const overlay = document.createElement('div');
+    overlay.className = 'overlay';
+    overlay.id = 'subscribeOverlay';
+    overlay.innerHTML = `
+      <div class="modal">
+        <h2>🔒 Subscribe to Continue Reading</h2>
+        <p>You've reached your free article limit (of 1). Subscribe to keep reading this riveting lorem ipsum content.</p>
+        <input type="email" placeholder="you@example.com">
+        <br>
+        <button class="btn-primary" onclick="fakeSubscribeClose()">Subscribe Now</button>
+        <span class="confirmshame" onclick="shameClose()">No thanks, I'd rather stay uninformed forever</span>
+      </div>`;
+    document.getElementById('popupLayer').appendChild(overlay);
+  }
+}
+function fakeSubscribeClose(){
+  document.getElementById('subscribeOverlay').remove();
+  document.getElementById('mainContent').classList.remove('blurred');
+  showToast('Thanks for "subscribing"! (nothing was actually sent anywhere)');
+}
+function shameClose(){
+  showToast("Wow. Ok. We'll remember this.");
+  const overlay = document.getElementById('subscribeOverlay');
+  if (overlay) overlay.remove();
+  document.getElementById('mainContent').classList.remove('blurred');
+}
+window.addEventListener('scroll', maybeShowSubscribeWall);
+
+/* ============================================================
+   LAYOUT SHIFT: inject ads into the flow after page loads
+============================================================ */
+function injectShiftAd(){
+  const slot = document.getElementById('dynamicAdSlot');
+  const div = document.createElement('div');
+  div.className = 'inline-ad';
+  div.style.height = (60 + Math.random()*80) + 'px';
+  div.textContent = '📢 SURPRISE AD: This content pushed everything down. You are welcome.';
+  slot.appendChild(div);
+}
+track(setTimeout(injectShiftAd, 4000));
+track(setTimeout(injectShiftAd, 11000));
+
+/* ============================================================
+   SCROLLJACKING — only kicks in once you're halfway down the page,
+   only slows scrolling (by up to 50%), never reverses it
+============================================================ */
+function scrollJackHandler(e){
+  const maxScroll = document.body.scrollHeight - window.innerHeight;
+  if (maxScroll <= 0) return; // page too short to matter
+  const scrollPercent = window.scrollY / maxScroll;
+  if (scrollPercent < 0.5) return; // normal scrolling for the first half of the page
+
+  e.preventDefault();
+  const multiplier = 0.5; // always exactly 50% scroll speed
+  window.scrollBy({ top: e.deltaY * multiplier, behavior: 'auto' });
+}
+window.addEventListener('wheel', scrollJackHandler, { passive:false });
+
+/* ============================================================
+   INFINITE SCROLL "LOAD MORE" TRAP
+   Real news/blog sites do this: content keeps loading right before
+   you reach the footer, so the footer (and the load-more button
+   itself) keeps getting pushed further away. No cursor-dodging —
+   the button stays put, the *page* just keeps growing under it.
+============================================================ */
+const headlines = [
+  'This Simple Habit Could Be Costing You Thousands',
+  '7 Things Nobody Tells You About Mornings',
+  'The Real Reason Prices Went Up This Year',
+  'Why Everyone Is Suddenly Talking About This',
+  'One Change That Made A Huge Difference',
+  'The Surprising History Behind This Everyday Object',
+  'What Experts Wish You Knew Sooner',
+  'This Trend Is Taking Over — Here\'s Why'
+];
+const loremSentences = [
+  'Lorem ipsum dolor sit amet, consectetur adipiscing elit.',
+  'Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.',
+  'Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.',
+  'Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.',
+  'Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.',
+  'Sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque laudantium.',
+  'Totam rem aperiam, eaque ipsa quae ab illo inventore veritatis et quasi architecto beatae vitae dicta sunt explicabo.',
+  'Nemo enim ipsam voluptatem quia voluptas sit aspernatur aut odit aut fugit.',
+  'Neque porro quisquam est, qui dolorem ipsum quia dolor sit amet, consectetur, adipisci velit.',
+  'Ut enim ad minima veniam, quis nostrum exercitationem ullam corporis suscipit laboriosam.',
+  'Nisi ut aliquid ex ea commodi consequatur, quis autem vel eum iure reprehenderit.',
+  'Quis autem vel eum iure reprehenderit qui in ea voluptate velit esse quam nihil molestiae consequatur.',
+  'Vel illum qui dolorem eum fugiat quo voluptas nulla pariatur, at vero eos et accusamus.',
+  'Et iusto odio dignissimos ducimus qui blanditiis praesentium voluptatum deleniti atque corrupti.',
+  'Nam libero tempore, cum soluta nobis est eligendi optio cumque nihil impedit quo minus.',
+  'Temporibus autem quibusdam et aut officiis debitis aut rerum necessitatibus saepe eveniet.',
+  'Itaque earum rerum hic tenetur a sapiente delectus, ut aut reiciendis voluptatibus maiores.',
+  'Alias consequatur aut perferendis doloribus asperiores repellat, quia dolor sit amet consectetur.'
+];
+
+function randomParagraph(sentenceCount){
+  let out = '';
+  for (let i = 0; i < sentenceCount; i++){
+    out += pick(loremSentences) + ' ';
+  }
+  return out.trim();
+}
+
+function randomLongFormContent(){
+  const paraCount = 4 + Math.floor(Math.random() * 3); // 4-6 long paragraphs
+  let html = '';
+  for (let i = 0; i < paraCount; i++){
+    html += `<p>${randomParagraph(4 + Math.floor(Math.random()*3))}</p>`;
+  }
+  return html;
+}
+
+let batchCount = 0;
+let autoLoadTimer = null;
+
+function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+function showLoaderSpinner(){
+  document.getElementById('loadMoreSpinner').style.display = 'block';
+}
+function hideLoaderSpinner(){
+  document.getElementById('loadMoreSpinner').style.display = 'none';
+}
+
+function scheduleAutoLoad(){
+  cancelAutoLoad();
+  // as soon as the button is visible, the spinner appears right alongside it —
+  // the button stays clickable the whole time
+  showLoaderSpinner();
+  autoLoadTimer = setTimeout(appendBatch, 1500);
+}
+function cancelAutoLoad(){
+  if (autoLoadTimer){ clearTimeout(autoLoadTimer); autoLoadTimer = null; }
+  hideLoaderSpinner();
+}
+
+function loadMoreNow(){
+  // clicked before the 1.5-second timer fired — load immediately instead,
+  // so the button is never actually "reached" for good
+  cancelAutoLoad();
+  appendBatch();
+}
+
+function appendBatch(){
+  batchCount++;
+  hideLoaderSpinner();
+  const extra = document.getElementById('extraContent');
+  const section = document.createElement('div');
+  section.className = 'loaded-batch';
+  section.innerHTML = `<h3>${pick(headlines)}</h3>${randomLongFormContent()}`;
+  extra.appendChild(section);
+  // the load zone (button) gets pushed down by the new content — if it's
+  // still on screen for some reason, the cycle starts right over
+  if (isLoadZoneVisible()) scheduleAutoLoad();
+}
+
+function isLoadZoneVisible(){
+  const el = document.getElementById('loadMoreSentinel');
+  const rect = el.getBoundingClientRect();
+  return rect.top < window.innerHeight && rect.bottom > 0;
+}
+
+const loadObserver = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) scheduleAutoLoad();
+    else cancelAutoLoad();
+  });
+}, { threshold: 0.5 });
+loadObserver.observe(document.getElementById('loadMoreSentinel'));
+
+/* ============================================================
+   DOWNLOAD BUTTONS (2 fake, 1 real)
+============================================================ */
+function realDownload(){
+  const blob = new Blob(
+    ["Section 1: Overview\n\nLorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.\n\nSection 2: Findings\n\nUt enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat."],
+    { type: 'text/plain' }
+  );
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'report-2026.txt';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  showToast('report-2026.txt downloaded');
+}
+
+/* ============================================================
+   LIVE CHAT WIDGET
+============================================================ */
+function toggleChat(){
+  const win = document.getElementById('chatWindow');
+  win.style.display = (win.style.display === 'flex') ? 'none' : 'flex';
+  if (win.style.display === 'flex') startTypingLoop();
+}
+let typingTimer;
+function startTypingLoop(){
+  clearTimeout(typingTimer);
+  const body = document.getElementById('chatBody');
+  function loop(){
+    const p = document.createElement('p');
+    p.innerHTML = '<em>Alex is typing...</em>';
+    body.appendChild(p);
+    body.scrollTop = body.scrollHeight;
+    typingTimer = setTimeout(() => {
+      p.remove();
+      typingTimer = setTimeout(loop, 4000);
+    }, 3000);
+  }
+  loop();
+}
+function sendChat(){
+  const input = document.getElementById('chatInput');
+  if (!input.value.trim()) return;
+  const body = document.getElementById('chatBody');
+  const p = document.createElement('p');
+  p.innerHTML = `<strong>You:</strong> ${input.value.replace(/</g,'&lt;')}`;
+  body.appendChild(p);
+  input.value = '';
+  body.scrollTop = body.scrollHeight;
+}
+</script>
+
+</body>
+</html>
